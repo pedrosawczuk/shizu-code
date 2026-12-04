@@ -1,0 +1,9 @@
+{
+	"extends": "@app/typescript-config/node.json",
+	"compilerOptions": {
+		"paths": {
+			"@/*": ["./src/*"]
+		}
+	},
+	"include": ["src", "tsup.config.ts"]
+}
