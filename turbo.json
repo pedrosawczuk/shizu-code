@@ -5,7 +5,18 @@
 		"dev": {
 			"cache": false,
 			"persistent": true,
-			"passThroughEnv": ["NODE_ENV", "PORT", "DATABASE_URL"]
+			"passThroughEnv": [
+				"NODE_ENV",
+				"PORT",
+				"DATABASE_URL",
+				"TEST_DATABASE_URL",
+				"BETTER_AUTH_SECRET",
+				"BETTER_AUTH_URL",
+				"RESEND_API_KEY",
+				"EMAIL_FROM",
+				"GOOGLE_CLIENT_ID",
+				"GOOGLE_CLIENT_SECRET"
+			]
 		},
 		"build": {
 			"dependsOn": ["^build"],
@@ -15,6 +26,18 @@
 		"typecheck": {
 			"dependsOn": ["^typecheck"]
 		},
-		"test": {}
+		"test": {
+			"cache": false,
+			"passThroughEnv": [
+				"DATABASE_URL",
+				"TEST_DATABASE_URL",
+				"BETTER_AUTH_SECRET",
+				"BETTER_AUTH_URL",
+				"RESEND_API_KEY",
+				"EMAIL_FROM",
+				"GOOGLE_CLIENT_ID",
+				"GOOGLE_CLIENT_SECRET"
+			]
+		}
 	}
 }
