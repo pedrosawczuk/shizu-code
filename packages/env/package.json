@@ -1,0 +1,21 @@
+{
+	"name": "@app/env",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"zod": "^4.6.0"
+	},
+	"devDependencies": {
+		"@app/typescript-config": "workspace:*",
+		"@types/node": "^24.0.0",
+		"typescript": "~6.0.3"
+	}
+}
