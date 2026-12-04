@@ -1,0 +1,28 @@
+{
+	"name": "@app/db",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"db:generate": "node --env-file-if-exists=../../.env.local node_modules/drizzle-kit/bin.cjs generate",
+		"db:migrate": "node --env-file-if-exists=../../.env.local node_modules/drizzle-kit/bin.cjs migrate",
+		"db:studio": "node --env-file-if-exists=../../.env.local node_modules/drizzle-kit/bin.cjs studio",
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@app/env": "workspace:*",
+		"drizzle-orm": "^0.45.4",
+		"pg": "^8.23.0"
+	},
+	"devDependencies": {
+		"@app/typescript-config": "workspace:*",
+		"@types/node": "^24.0.0",
+		"@types/pg": "^8.23.0",
+		"drizzle-kit": "^0.31.11",
+		"typescript": "~6.0.3"
+	}
+}
