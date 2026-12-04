@@ -13,5 +13,11 @@ export const ptBr: typeof en & { errors: Record<ErrorCode, string> } = {
 		CONFLICT: 'Isso já existe.',
 		INTERNAL_SERVER_ERROR:
 			'Algo deu errado do nosso lado. Tente de novo daqui a pouco.',
+		TERMS_NOT_ACCEPTED: 'Aceite os termos para criar sua conta.',
+		USERNAME_TAKEN: 'Esse nome de usuário já está em uso. Escolha outro.',
+		ONBOARDING_REQUIRED: 'Termine de configurar sua conta para continuar.',
+		TOO_MANY_REQUESTS: 'Muitas tentativas. Espere um minuto e tente de novo.',
+		INVALID_CREDENTIALS: 'E-mail ou senha incorretos.',
+		INVALID_TOKEN: 'Esse link não vale mais. Peça um novo.',
 	},
 }
