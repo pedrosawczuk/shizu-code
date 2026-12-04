@@ -36,6 +36,12 @@ apps/api/src/
 
 Não usamos separação de controller, service e repository. Cada caso de uso é um arquivo autocontido em `modules/<modulo>/`, com validação, regra de negócio e chamadas ao banco via Drizzle ORM.
 
+### 2.1 Schemas do Drizzle (`packages/db/src/schema/`)
+
+- **1 arquivo = 1 tabela/schema** em `packages/db/src/schema/` no formato `kebab-case` no plural (ex.: `users.ts`, `sessions.ts`, `accounts.ts`, `verifications.ts`, `rate-limits.ts`).
+- Helpers de coluna compartilhados (ex.: `createdAt`, `updatedAt`, `timestampWithTimezone`) ficam fora de `schema/`, em `packages/db/src/columns.ts`.
+- Todas as tabelas são reexportadas pelo barrel `packages/db/src/schema/index.ts`, que é o entry point configurado em `packages/db/drizzle.config.ts` e reexportado por `@app/db`.
+
 ## 3. Padrão de caso de uso (1 arquivo = 1 ação)
 
 - Nome do arquivo: `<verbo>-<recurso>.ts` (`kebab-case`).
@@ -43,6 +49,7 @@ Não usamos separação de controller, service e repository. Cada caso de uso é
 - Validação de entrada via schema Zod.
 - Acesso ao banco pelo client importado de `@app/db`.
 - Tabelas do Drizzle levam o sufixo `Table` (ex: `examsTable`, `classesTable`).
+- Todo `app.register(<modulo>Routes, { prefix: '/...' })` em `app.ts` deve declarar `prefix` explicitamente, mantendo os paths relativos dentro de `<modulo>-routes.ts`.
 
 ```typescript
 // apps/api/src/modules/exams/create-exam.ts
