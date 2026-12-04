@@ -1,0 +1,31 @@
+{
+	"name": "@app/icons",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./icons/*": "./src/icons/*.tsx",
+		"./motion": "./src/motion/index.ts"
+	},
+	"scripts": {
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit"
+	},
+	"peerDependencies": {
+		"react": "19.3.0",
+		"react-native": "0.88.1",
+		"react-native-reanimated": "4.7.1",
+		"react-native-svg": "15.16.0"
+	},
+	"devDependencies": {
+		"@app/typescript-config": "workspace:*",
+		"@types/react": "~19.3.0",
+		"react": "19.3.0",
+		"react-native": "0.88.1",
+		"react-native-reanimated": "4.7.1",
+		"react-native-svg": "15.16.0",
+		"react-native-worklets": "0.13.0",
+		"typescript": "~6.0.3"
+	}
+}
