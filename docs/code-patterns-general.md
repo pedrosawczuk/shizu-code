@@ -1,28 +1,28 @@
-# Padrões de código: convenções gerais
+# Code patterns: general conventions
 
-Regras de engenharia e estilo válidas para todo o monorepo (backend e frontend).
+Engineering and style rules valid for the whole monorepo (backend and frontend).
 
-## 1. Stack e convenções globais
+## 1. Stack and global conventions
 
-| Item                                     | Padrão                                                                                                      |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Linguagem                                | TypeScript / Node.js (Strict mode)                                                                          |
-| Gerenciador de pacotes                   | pnpm (monorepo com workspaces e Turborepo)                                                                  |
-| Estilo de módulo                         | ESM (`"type": "module"`)                                                                                    |
-| Formatação e linter                      | BiomeJS (regras em `biome.json`)                                                                            |
-| Idioma dos commits e código              | Inglês (commits com Conventional Commits, nomes de branches, variáveis, funções e código em geral)          |
-| Idioma das mensagens ao usuário          | Internacionalizado (`pt-BR` e `en` no MVP; `es` no pós-MVP), sem texto fixo apenas em um idioma                                          |
-| Nomenclatura de arquivos                 | `kebab-case` (ex: `create-exam.ts`, `use-camera.ts`)                                                        |
-| Nomenclatura de variáveis/funções        | `camelCase` (ex: `createExamModule`, `isValid`)                                                             |
-| Nomenclatura de classes/tipos/interfaces | `PascalCase` (ex: `AppError`, `CreateExamInput`)                                                            |
-| Nomenclatura de constantes globais       | `UPPER_SNAKE_CASE` (ex: `MAX_QUESTIONS_LIMIT`)                                                              |
+| Item | Standard |
+|---|---|
+| Language | TypeScript / Node.js (strict mode) |
+| Package manager | pnpm (monorepo with workspaces and Turborepo) |
+| Module style | ESM (`"type": "module"`) |
+| Formatting and linter | BiomeJS (rules in `biome.json`) |
+| Language of commits and code | English (Conventional Commits, branch names, variables, functions and code in general) |
+| Language of user messages | Internationalized (`pt-BR` and `en` in the MVP; `es` after the MVP), with no fixed text in only one language |
+| File naming | `kebab-case` (e.g. `create-exam.ts`, `use-camera.ts`) |
+| Variable/function naming | `camelCase` (e.g. `createExamModule`, `isValid`) |
+| Class/type/interface naming | `PascalCase` (e.g. `AppError`, `CreateExamInput`) |
+| Global constant naming | `UPPER_SNAKE_CASE` (e.g. `MAX_QUESTIONS_LIMIT`) |
 
-## 2. Variáveis de ambiente (`env.ts`)
+## 2. Environment variables (`env.ts`)
 
-- Todas as variáveis de ambiente passam por um único schema Zod centralizado (ex: `env.ts` ou `@app/env`). Nenhum arquivo de negócio lê `process.env.X` diretamente.
-- Use `z.coerce` para números e booleanos, e `.default()` quando houver fallback seguro.
-- Variáveis obrigatórias sem default não levam `.optional()` nem fallback silencioso. Se alguma faltar, o boot da aplicação deve falhar na hora.
-- Todo o código consome o objeto `env` tipado e validado.
+- All environment variables go through a single centralized Zod schema (e.g. `env.ts` or `@app/env`). No business file reads `process.env.X` directly.
+- Use `z.coerce` for numbers and booleans, and `.default()` when there is a safe fallback.
+- Required variables without a default take no `.optional()` and no silent fallback. If any is missing, the application boot must fail right away.
+- All code consumes the typed and validated `env` object.
 
 ```typescript
 // packages/env/src/index.ts
@@ -38,22 +38,22 @@ const envSchema = z.object({
 export const env = envSchema.parse(process.env)
 ```
 
-## 3. Tipagem e tipos primitivos
+## 3. Typing and primitive types
 
-- `any` e `unknown` como tipos finais são proibidos.
-- Toda tipagem de entrada e saída vem de schemas Zod, com `z.infer<typeof schema>`.
-- Não duplique interfaces TypeScript manualmente quando já existir um schema Zod correspondente.
+- `any` and `unknown` as final types are forbidden.
+- All input and output typing comes from Zod schemas, with `z.infer<typeof schema>`.
+- Do not manually duplicate TypeScript interfaces when a matching Zod schema already exists.
 
-## 4. Comentários e lint
+## 4. Comments and lint
 
-- Não escreva comentários para explicar o que o código faz. Se o trecho precisa de explicação, melhore os nomes das funções e variáveis ou divida a lógica. A única exceção é `// TODO:` e `// FIXME:` para marcar pendências conhecidas.
-- Nunca use `biome-ignore`. Suprimir um erro de lint esconde o problema em vez de resolvê-lo. Quando o Biome apontar algo, corrija a causa raiz (como gerar chaves estáveis em vez de usar o índice do array).
+- Do not write comments to explain what the code does. If the snippet needs explanation, improve the function and variable names or split the logic. The only exception is `// TODO:` and `// FIXME:` to mark known pending items.
+- Never use `biome-ignore`. Suppressing a lint error hides the problem instead of solving it. When Biome points something out, fix the root cause (such as generating stable keys instead of using the array index).
 
-## 5. O que este projeto não faz
+## 5. What this project does not do
 
-- Não usa `biome-ignore`: corrigimos a causa raiz do lint.
-- Não usa `any` nem `unknown` para tipar dados.
-- Não usa `moment.js`: apenas `day.js`.
-- Não usa `export default` (exceto em arquivos obrigatórios do framework).
-- Não lê `process.env.X` fora dos arquivos de validação de ambiente (`env.ts`).
-- Não escreve comentários explicativos no código.
+- Does not use `biome-ignore`: we fix the root cause of the lint.
+- Does not use `any` or `unknown` to type data.
+- Does not use `moment.js`: only `day.js`.
+- Does not use `export default` (except in files the framework requires).
+- Does not read `process.env.X` outside the environment validation files (`env.ts`).
+- Does not write explanatory comments in code.

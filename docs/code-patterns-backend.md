@@ -1,55 +1,55 @@
-# Padrões de código: backend (Fastify e Drizzle ORM)
+# Code patterns: backend (Fastify and Drizzle ORM)
 
-Padrões usados no backend em `apps/api` e nos pacotes de banco (`packages/db`).
+Patterns used in the backend in `apps/api` and in the database packages (`packages/db`).
 
-## 1. Stack do backend
+## 1. Backend stack
 
-| Item                 | Padrão                                                     |
-| -------------------- | ---------------------------------------------------------- |
-| Runtime / Framework  | Fastify                                                    |
-| ORM                  | Drizzle ORM (`drizzle-orm/node-postgres`) em `packages/db` |
-| Banco de dados       | PostgreSQL (conexão via `pg.Pool`) e Redis                 |
-| Autenticação         | `better-auth` integrado ao Drizzle                         |
-| Validação de entrada | Zod com `fastify-type-provider-zod`                        |
-| Testes               | Vitest com factories e banco de dados real                 |
+| Item | Standard |
+|---|---|
+| Runtime / Framework | Fastify |
+| ORM | Drizzle ORM (`drizzle-orm/node-postgres`) in `packages/db` |
+| Database | PostgreSQL (connection via `pg.Pool`) and Redis |
+| Authentication | `better-auth` integrated with Drizzle |
+| Input validation | Zod with `fastify-type-provider-zod` |
+| Tests | Vitest with factories and a real database |
 
-## 2. Estrutura de pastas (Vertical Slice Architecture)
+## 2. Folder structure (Vertical Slice Architecture)
 
 ```
 apps/api/src/
   core/
     errors/
-      app-error.ts                  # Classe abstrata base
-      conflict-error.ts             # Erros específicos
+      app-error.ts                  # Abstract base class
+      conflict-error.ts             # Specific errors
       not-found-error.ts
       unauthorized-error.ts
-      index.ts                      # Barrel export obrigatório
+      index.ts                      # Required barrel export
   modules/
-    <modulo>/
-      <acao>-<recurso>.ts           # 1 arquivo = 1 caso de uso (ex: create-exam.ts)
-      <acao>-<recurso>.spec.ts      # Teste unitário/integração ao lado do arquivo
-      <acao>-<recurso>-schema.ts    # Schema Zod de validação de body/params/query
-      <modulo>-routes.ts            # Registro e mapa de rotas do módulo
-  app.ts                            # Setup de plugins, rotas e error handler
-  server.ts                         # Inicialização do servidor HTTP
+    <module>/
+      <action>-<resource>.ts           # 1 file = 1 use case (e.g. create-exam.ts)
+      <action>-<resource>.spec.ts      # Unit/integration test beside the file
+      <action>-<resource>-schema.ts    # Zod schema validating body/params/query
+      <module>-routes.ts            # The module's route registration and map
+  app.ts                            # Plugin, route and error handler setup
+  server.ts                         # HTTP server startup
 ```
 
-Não usamos separação de controller, service e repository. Cada caso de uso é um arquivo autocontido em `modules/<modulo>/`, com validação, regra de negócio e chamadas ao banco via Drizzle ORM.
+We do not use a controller, service and repository split. Each use case is a self-contained file in `modules/<module>/`, with validation, business rule and database calls via Drizzle ORM.
 
-### 2.1 Schemas do Drizzle (`packages/db/src/schema/`)
+### 2.1 Drizzle schemas (`packages/db/src/schema/`)
 
-- **1 arquivo = 1 tabela/schema** em `packages/db/src/schema/` no formato `kebab-case` no plural (ex.: `users.ts`, `sessions.ts`, `accounts.ts`, `verifications.ts`, `rate-limits.ts`).
-- Helpers de coluna compartilhados (ex.: `createdAt`, `updatedAt`, `timestampWithTimezone`) ficam fora de `schema/`, em `packages/db/src/columns.ts`.
-- Todas as tabelas são reexportadas pelo barrel `packages/db/src/schema/index.ts`, que é o entry point configurado em `packages/db/drizzle.config.ts` e reexportado por `@app/db`.
+- **1 file = 1 table/schema** in `packages/db/src/schema/`, in plural `kebab-case` (e.g. `users.ts`, `sessions.ts`, `accounts.ts`, `verifications.ts`, `rate-limits.ts`).
+- Shared column helpers (e.g. `createdAt`, `updatedAt`, `timestampWithTimezone`) stay outside `schema/`, in `packages/db/src/columns.ts`.
+- All tables are re-exported by the barrel `packages/db/src/schema/index.ts`, which is the entry point configured in `packages/db/drizzle.config.ts` and re-exported by `@app/db`.
 
-## 3. Padrão de caso de uso (1 arquivo = 1 ação)
+## 3. Use case pattern (1 file = 1 action)
 
-- Nome do arquivo: `<verbo>-<recurso>.ts` (`kebab-case`).
-- Nome da função: `camelCase` com sufixo `Module` (ex: `createExamModule`).
-- Validação de entrada via schema Zod.
-- Acesso ao banco pelo client importado de `@app/db`.
-- Tabelas do Drizzle levam o sufixo `Table` (ex: `examsTable`, `classesTable`).
-- Todo `app.register(<modulo>Routes, { prefix: '/...' })` em `app.ts` deve declarar `prefix` explicitamente, mantendo os paths relativos dentro de `<modulo>-routes.ts`.
+- File name: `<verb>-<resource>.ts` (`kebab-case`).
+- Function name: `camelCase` with the `Module` suffix (e.g. `createExamModule`).
+- Input validation via a Zod schema.
+- Database access through the client imported from `@app/db`.
+- Drizzle tables take the `Table` suffix (e.g. `examsTable`, `classesTable`).
+- Every `app.register(<module>Routes, { prefix: '/...' })` in `app.ts` must declare `prefix` explicitly, keeping paths relative inside `<module>-routes.ts`.
 
 ```typescript
 // apps/api/src/modules/exams/create-exam.ts
@@ -81,7 +81,7 @@ export async function createExamModule(
 ```
 
 ```typescript
-// apps/api/src/modules/exams/exam-routes.ts — apenas mapa de rotas
+// apps/api/src/modules/exams/exam-routes.ts : route map only
 import type { FastifyInstance } from 'fastify'
 import { createExamModule } from './create-exam'
 import { createExamSchema } from './create-exam-schema'
@@ -91,12 +91,12 @@ export function examRoutes(app: FastifyInstance) {
 }
 ```
 
-## 4. Transações no banco de dados
+## 4. Database transactions
 
-- Quando várias tabelas precisam ser escritas juntas, use `db.transaction(async (tx) => { ... })`.
-- Dentro da transação, toda operação usa a instância `tx`.
-- Consultas que só validam permissões ficam fora e antes da transação.
-- O rollback acontece ao lançar uma exceção (`throw`).
+- When several tables need to be written together, use `db.transaction(async (tx) => { ... })`.
+- Inside the transaction, every operation uses the `tx` instance.
+- Queries that only validate permissions stay outside and before the transaction.
+- Rollback happens when an exception is thrown (`throw`).
 
 ```typescript
 await db.transaction(async (tx) => {
@@ -107,11 +107,11 @@ await db.transaction(async (tx) => {
 })
 ```
 
-## 5. Tratamento de erros e barrel exports
+## 5. Error handling and barrel exports
 
-- Todos os erros estendem `AppError` e definem `statusCode` e `errorCode`.
-- Erros são lançados com `throw` e tratados no `app.setErrorHandler` global.
-- Todo erro é reexportado em `src/core/errors/index.ts` e importado apenas pelo barrel `@/core/errors`.
+- All errors extend `AppError` and define `statusCode` and `errorCode`.
+- Errors are raised with `throw` and handled in the global `app.setErrorHandler`.
+- Every error is re-exported in `src/core/errors/index.ts` and imported only through the barrel `@/core/errors`.
 
 ```typescript
 // core/errors/app-error.ts
@@ -128,36 +128,36 @@ export abstract class AppError extends Error {
 }
 ```
 
-## 6. Testes (unitários com mocks e integração com banco real)
+## 6. Tests (unit with mocks and integration with a real database)
 
-O `apps/api/vitest.config.ts` declara dois projetos Vitest (`test.projects`):
+`apps/api/vitest.config.ts` declares two Vitest projects (`test.projects`):
 
-| Projeto       | Arquivos           | Banco                                 | Comando                                   |
-| ------------- | ------------------ | ------------------------------------- | ----------------------------------------- |
-| `unit`        | `src/**/*.test.ts` | `@app/db` mockado                     | `pnpm --filter @app/api test:unit`        |
-| `integration` | `src/**/*.spec.ts` | PostgreSQL real (`TEST_DATABASE_URL`) | `pnpm --filter @app/api test:integration` |
+| Project | Files | Database | Command |
+|---|---|---|---|
+| `unit` | `src/**/*.test.ts` | `@app/db` mocked | `pnpm --filter @app/api test:unit` |
+| `integration` | `src/**/*.spec.ts` | Real PostgreSQL (`TEST_DATABASE_URL`) | `pnpm --filter @app/api test:integration` |
 
-`pnpm --filter @app/api test` roda os dois.
+`pnpm --filter @app/api test` runs both.
 
-### 6.1 Testes unitários (`*.test.ts`)
+### 6.1 Unit tests (`*.test.ts`)
 
-- `apps/api/src/test/setup.ts` faz `vi.mock('@app/db')` global e importa `apps/api/src/test/mock-external-services.ts` (auth, e-mail, Redis).
-- Queries são simuladas com `createDbChain` (`apps/api/src/test/create-db-chain.ts`).
-- Dados em memória vêm das factories `make-<recurso>.ts` em `apps/api/src/test/factories/`, sem gravar no banco.
-- Use para lógica pura e fluxos que não dependem do banco.
+- `apps/api/src/test/setup.ts` does a global `vi.mock('@app/db')` and imports `apps/api/src/test/mock-external-services.ts` (auth, email, Redis).
+- Queries are simulated with `createDbChain` (`apps/api/src/test/create-db-chain.ts`).
+- In-memory data comes from the `make-<resource>.ts` factories in `apps/api/src/test/factories/`, without writing to the database.
+- Use for pure logic and flows that do not depend on the database.
 
-### 6.2 Testes de integração (`*.spec.ts`)
+### 6.2 Integration tests (`*.spec.ts`)
 
-- Com `NODE_ENV=test`, `@app/env` troca `DATABASE_URL` por `TEST_DATABASE_URL`. O processo aborta se a variável estiver ausente, for igual a `DATABASE_URL` ou se o nome do banco não terminar em `_test`.
-- `apps/api/src/test/integration-global-setup.ts` cria o banco (no mesmo Postgres do `docker-compose.dev.yml`) se ele não existir e aplica as migrations de `packages/db/drizzle` antes da suíte.
-- `apps/api/src/test/integration-setup.ts` não mocka `@app/db`, só os serviços externos (`mock-external-services.ts`). Antes de cada teste roda `truncateDatabase()` (`TRUNCATE ... RESTART IDENTITY CASCADE` em todas as tabelas de `public`, após revalidar o sufixo `_test`).
-- Como o truncate apaga também os dados de seed das migrations, cada teste cria o que precisa.
-- Dados são gravados pelas factories `insert-<recurso>.ts` em `apps/api/src/test/db-factories/` (função `insert<Recurso>(overrides)`, que retorna a linha inserida).
-- O resultado é conferido no banco com `db.select`.
+- With `NODE_ENV=test`, `@app/env` swaps `DATABASE_URL` for `TEST_DATABASE_URL`. The process aborts if the variable is absent, equals `DATABASE_URL`, or the database name does not end in `_test`.
+- `apps/api/src/test/integration-global-setup.ts` creates the database (in the same Postgres from `docker-compose.dev.yml`) if it does not exist and applies the migrations in `packages/db/drizzle` before the suite.
+- `apps/api/src/test/integration-setup.ts` does not mock `@app/db`, only the external services (`mock-external-services.ts`). Before each test it runs `truncateDatabase()` (`TRUNCATE ... RESTART IDENTITY CASCADE` on all `public` tables, after revalidating the `_test` suffix).
+- Since the truncate also erases the migrations' seed data, each test creates what it needs.
+- Data is written by the `insert-<resource>.ts` factories in `apps/api/src/test/db-factories/` (function `insert<Resource>(overrides)`, which returns the inserted row).
+- The result is checked in the database with `db.select`.
 
 ```typescript
 // apps/api/src/modules/admin/create-admin-subject.spec.ts
-it('retorna 409 e não duplica quando já existe disciplina com o mesmo nome', async () => {
+it('returns 409 and does not duplicate when a subject with the same name exists', async () => {
 	await db.insert(subjectsTable).values({ name: 'História' })
 
 	const response = await app.inject({
@@ -177,22 +177,22 @@ it('retorna 409 e não duplica quando já existe disciplina com o mesmo nome', a
 })
 ```
 
-## 7. O que este projeto não faz no backend
+## 7. What this project does not do in the backend
 
-- Não separa controller, service e repository.
-- Não faz `try/catch` manual em cada caso de uso.
-- Não lança `Error` genérico sem `statusCode` e `errorCode`.
-- Não importa erros diretamente de arquivos individuais fora de `core/errors`: sempre pelo barrel.
-- Não usa sintaxe estilo Prisma (`db.recurso.findFirst()`): apenas queries Drizzle.
-- Não mocka o banco de dados nos testes de integração (`*.spec.ts`): eles usam factories `insert-*` com banco real.
-- Não faz escritas relacionadas fora de uma transação `db.transaction`.
+- Does not split controller, service and repository.
+- Does not do manual `try/catch` in each use case.
+- Does not throw a generic `Error` without `statusCode` and `errorCode`.
+- Does not import errors directly from individual files outside `core/errors`: always through the barrel.
+- Does not use Prisma-style syntax (`db.resource.findFirst()`): only Drizzle queries.
+- Does not mock the database in integration tests (`*.spec.ts`): they use `insert-*` factories with a real database.
+- Does not make related writes outside a `db.transaction`.
 
-## 8. Deploy sem downtime
+## 8. Zero-downtime deploy
 
-O deploy da API (`.github/workflows/deploy.yml` → `pedrosawczuk/infra`) roda a migration com a imagem nova e depois troca o container com `docker rollout`: a versão nova sobe ao lado da antiga, passa no healthcheck e só então a antiga recebe `SIGTERM`. O front (Vercel) publica de forma atômica, mas fica no ar alguns minutos antes da API nova.
+The API deploy (`.github/workflows/deploy.yml` → `pedrosawczuk/infra`) runs the migration with the new image and then swaps the container with `docker rollout`: the new version comes up beside the old one, passes the healthcheck and only then does the old one receive `SIGTERM`. The front end (Vercel) publishes atomically, but is live a few minutes before the new API.
 
-- **Migrations compatíveis com a versão anterior.** A migration roda enquanto a versão antiga ainda atende. Use expand/contract: adicionar coluna (nula ou com default), tabela ou índice pode ir num deploy só; remover ou renomear coluna exige dois deploys (primeiro o código para de usar, depois a migration remove).
-- **Endpoints novos antes do front.** Uma rota nova ou um campo novo na resposta precisa existir na API antes de o front depender dele. Nunca remova nem mude o formato de uma rota que o front publicado ainda usa.
-- **Desligamento gracioso.** No `SIGTERM`, `server.ts` marca o servidor como encerrando (o `/health` passa a responder 503), espera 5s atendendo normalmente para o proxy tirar o container da rotação e só então chama `app.close()`, que termina as requisições em andamento.
-- **Keep-alive maior que o do proxy.** `keepAliveTimeout` do Fastify (130s) fica acima do keep-alive do Caddy (2min), para o proxy nunca reaproveitar uma conexão que a API acabou de fechar.
-- **Estado fora do processo.** Sessões, rate limit e cache ficam no Redis, e arquivos no Garage, para que dois containers atendam juntos durante a troca sem perder login.
+- **Migrations compatible with the previous version.** The migration runs while the old version is still serving. Use expand/contract: adding a column (nullable or with a default), table or index can go in a single deploy; removing or renaming a column requires two deploys (first the code stops using it, then the migration removes it).
+- **New endpoints before the front end.** A new route or a new response field needs to exist in the API before the front end depends on it. Never remove or change the shape of a route the published front end still uses.
+- **Graceful shutdown.** On `SIGTERM`, `server.ts` marks the server as shutting down (`/health` starts answering 503), waits 5s serving normally so the proxy can take the container out of rotation, and only then calls `app.close()`, which finishes in-flight requests.
+- **Keep-alive longer than the proxy's.** Fastify's `keepAliveTimeout` (130s) is above Caddy's keep-alive (2min), so the proxy never reuses a connection the API has just closed.
+- **State outside the process.** Sessions, rate limit and cache live in Redis, and files in Garage, so that two containers serve together during the swap without losing sign-ins.

@@ -1,55 +1,55 @@
-# Padrões de código: frontend (Vite, React e Tailwind CSS)
+# Code patterns: frontend (Vite, React and Tailwind CSS)
 
-Padrões do `apps/web`: SPA pura com Vite + React 19, TanStack Router, cliente `better-auth/react` e componentes compartilhados de `packages/ui` (`@app/ui`).
+Patterns for `apps/web`: a pure SPA with Vite + React 19, TanStack Router, the `better-auth/react` client and shared components from `packages/ui` (`@app/ui`).
 
-## 1. Stack do frontend
+## 1. Frontend stack
 
-| Item                         | Padrão                                                                 |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| Build tool / bundler         | Vite (`@vitejs/plugin-react`)                                          |
-| Biblioteca de UI             | React 19                                                               |
-| Estilização                  | Tailwind CSS v4 (`@tailwindcss/vite`)                                  |
-| Roteamento                   | TanStack Router (`@tanstack/react-router` + `@tanstack/router-plugin`) |
-| Linguagem                    | TypeScript (Strict mode)                                               |
-| Componentes de UI            | `@app/ui` (`packages/ui`, primitivos shadcn/ui + Radix)                |
-| Autenticação                 | `better-auth/react` (`src/lib/auth-client.ts`)                         |
-| Variáveis de ambiente        | `import.meta.env.VITE_*` validadas com Zod em `src/env.ts`             |
-| Formulários e validação      | React Hook Form + `@hookform/resolvers/zod`                            |
-| Data fetching / server state | TanStack Query (`@tanstack/react-query`)                               |
-| URL state / search params    | `nuqs` (adapter `nuqs/adapters/tanstack-router`), chaves em PT-BR      |
-| Estado global client         | `zustand`                                                              |
-| Feedback visual / toasts     | `sonner`                                                               |
-| Ícones                       | `@app/icons` (`packages/icons`)                                        |
-| Tour de onboarding           | `driver.js`                                                            |
+| Item | Standard |
+|---|---|
+| Build tool / bundler | Vite (`@vitejs/plugin-react`) |
+| UI library | React 19 |
+| Styling | Tailwind CSS v4 (`@tailwindcss/vite`) |
+| Routing | TanStack Router (`@tanstack/react-router` + `@tanstack/router-plugin`) |
+| Language | TypeScript (strict mode) |
+| UI components | `@app/ui` (`packages/ui`, shadcn/ui + Radix primitives) |
+| Authentication | `better-auth/react` (`src/lib/auth-client.ts`) |
+| Environment variables | `import.meta.env.VITE_*` validated with Zod in `src/env.ts` |
+| Forms and validation | React Hook Form + `@hookform/resolvers/zod` |
+| Data fetching / server state | TanStack Query (`@tanstack/react-query`) |
+| URL state / search params | `nuqs` (adapter `nuqs/adapters/tanstack-router`), keys in PT-BR |
+| Global client state | `zustand` |
+| Visual feedback / toasts | `sonner` |
+| Icons | `@app/icons` (`packages/icons`) |
+| Onboarding tour | `driver.js` |
 
-## 2. Estilização (Tailwind CSS) e componentes de UI
+## 2. Styling (Tailwind CSS) and UI components
 
-- Tokens de tema e base do Tailwind CSS v4 vivem em `packages/ui` (`@app/ui/styles.css`). O `apps/web/src/styles.css` só importa e aponta o `@source` para o pacote:
+- Theme tokens and the Tailwind CSS v4 base live in `packages/ui` (`@app/ui/styles.css`). `apps/web/src/styles.css` only imports it and points `@source` to the package:
 
 ```css
 @import "@app/ui/styles.css";
 @source "../../../packages/ui/src";
 ```
 
-- Primitivos (botão, input, dialog, form, sidebar etc.) e o `cn()` vêm **sempre** do barrel `@app/ui`. Não existe `apps/web/src/components/ui/`.
-- Primitivo novo ou ajuste em um existente é feito em `packages/ui/src/components/` (com `.stories.tsx` e `.test.tsx`) e exportado em `packages/ui/src/index.ts`. Regras visuais em [`design-system.md`](design-system.md).
-- Componentes de domínio (com regra de negócio de uma tela ou fluxo) ficam em `apps/web/src/components/<dominio>/` e compõem os primitivos de `@app/ui`.
+- Primitives (button, input, dialog, form, sidebar etc.) and `cn()` **always** come from the `@app/ui` barrel. There is no `apps/web/src/components/ui/`.
+- A new primitive, or a change to an existing one, is made in `packages/ui/src/components/` (with `.stories.tsx` and `.test.tsx`) and exported in `packages/ui/src/index.ts`.
+- Domain components (with the business rule of a screen or flow) live in `apps/web/src/components/<domain>/` and compose the `@app/ui` primitives.
 
 ```typescript
 import { Button, Card, CardContent, cn } from '@app/ui'
 ```
 
-## 3. Arquitetura SPA e code splitting
+## 3. SPA architecture and code splitting
 
-- O frontend é uma SPA pura em React com Vite. Não existem Server Components nem diretivas como `'use client'` ou `'use server'`.
-- `QueryClientProvider` e `RouterProvider` ficam em `src/main.tsx`; o router recebe `context: { queryClient }` para os loaders. O layout global e o `<Toaster />` ficam em `src/routes/__root.tsx`.
-- Para rotas ou módulos pesados (gráficos, editores), use `lazyRouteComponent` / arquivos `.lazy.tsx` do TanStack Router ou `React.lazy` com `<Suspense>`.
+- The frontend is a pure React SPA with Vite. There are no Server Components and no `'use client'` or `'use server'` directives.
+- `QueryClientProvider` and `RouterProvider` live in `src/main.tsx`; the router receives `context: { queryClient }` for the loaders. The global layout and the `<Toaster />` live in `src/routes/__root.tsx`.
+- For heavy routes or modules (charts, editors), use `lazyRouteComponent` / TanStack Router `.lazy.tsx` files or `React.lazy` with `<Suspense>`.
 
-## 4. Formulários e validação
+## 4. Forms and validation
 
-- Todo formulário usa React Hook Form com Zod via `@hookform/resolvers/zod`.
-- Os schemas de validação ficam em arquivos `*-schema.ts` ou vêm dos pacotes de tipos da aplicação.
-- Não controle formulários com vários `useState` manuais para cada campo.
+- Every form uses React Hook Form with Zod via `@hookform/resolvers/zod`.
+- Validation schemas live in `*-schema.ts` files or come from the application's type packages.
+- Do not control forms with several manual `useState` calls, one per field.
 
 ```typescript
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -91,10 +91,10 @@ export function CreateExamForm() {
 }
 ```
 
-## 5. Variáveis de ambiente (`src/env.ts`)
+## 5. Environment variables (`src/env.ts`)
 
-- Só variáveis com prefixo `VITE_` chegam ao bundle. Todas passam por um schema Zod em `src/env.ts`; nenhum outro arquivo lê `import.meta.env` diretamente.
-- O tipo vem de `z.infer` via o objeto `env`; não declare `ImportMetaEnv` à mão.
+- Only variables with the `VITE_` prefix reach the bundle. All go through a Zod schema in `src/env.ts`; no other file reads `import.meta.env` directly.
+- The type comes from `z.infer` via the `env` object; do not declare `ImportMetaEnv` by hand.
 
 ```typescript
 // src/env.ts
@@ -107,12 +107,12 @@ const envSchema = z.object({
 export const env = envSchema.parse(import.meta.env)
 ```
 
-## 6. Autenticação (`better-auth/react`) e rotas (TanStack Router)
+## 6. Authentication (`better-auth/react`) and routes (TanStack Router)
 
-### 6.1 Cliente de auth
+### 6.1 Auth client
 
-- Um único cliente em `src/lib/auth-client.ts`, apontando para a API (que monta o `better-auth` em `/api/auth/*`) e enviando os cookies HttpOnly com `credentials: 'include'`.
-- Componentes usam `authClient.useSession()`; o `beforeLoad` usa `authClient.getSession()`.
+- A single client in `src/lib/auth-client.ts`, pointing to the API (which mounts `better-auth` at `/api/auth/*`) and sending the HttpOnly cookies with `credentials: 'include'`.
+- Components use `authClient.useSession()`; `beforeLoad` uses `authClient.getSession()`.
 
 ```typescript
 // src/lib/auth-client.ts
@@ -135,17 +135,17 @@ await authClient.resetPassword({ newPassword, token })
 await authClient.signOut()
 ```
 
-### 6.2 Grupos de rota e guard de sessão
+### 6.2 Route groups and session guard
 
-- Roteamento por arquivos em `src/routes/`; o `@tanstack/router-plugin` gera `src/routeTree.gen.ts` (nunca editado à mão).
-- Segmentos de URL visíveis ao usuário ficam em PT-BR (`/entrar`, `/esqueci-a-senha`, `/redefinir-senha`, `/turmas`).
-- Grupos sem segmento na URL usam underscore:
-  - `src/routes/_public.tsx` + `src/routes/_public/`: `/entrar`, `/admin/entrar`, `/esqueci-a-senha`, `/redefinir-senha`, `/accept-invite`. Usuário logado é redirecionado para `/dashboard` (ou `/admin`, se for admin).
-  - `src/routes/_private.tsx`: só o guard de sessão. Sem sessão, redireciona para `/entrar` (ou `/admin/entrar` nas rotas `/admin`).
-  - `src/routes/_private/_app.tsx` + `src/routes/_private/_app/`: layout do planejador, com `AppSidebar` e header.
-  - `src/routes/_private/admin.tsx` + `src/routes/_private/admin/`: área administrativa, com guard de papel e `AdminSidebar` própria.
-- O guard fica **só** no `beforeLoad` da rota de layout, com `throw redirect(...)`. Nada de checar sessão em `useEffect` ou dentro de páginas.
-- Rotas filhas de `_private` leem a sessão com `Route.useRouteContext()`, sem nova requisição.
+- File-based routing in `src/routes/`; `@tanstack/router-plugin` generates `src/routeTree.gen.ts` (never edited by hand).
+- User-visible URL segments are in PT-BR (`/entrar`, `/esqueci-a-senha`, `/redefinir-senha`, `/turmas`).
+- Groups with no URL segment use an underscore:
+  - `src/routes/_public.tsx` + `src/routes/_public/`: `/entrar`, `/admin/entrar`, `/esqueci-a-senha`, `/redefinir-senha`, `/accept-invite`. A signed-in user is redirected to `/dashboard` (or `/admin`, if admin).
+  - `src/routes/_private.tsx`: only the session guard. Without a session, redirects to `/entrar` (or `/admin/entrar` on `/admin` routes).
+  - `src/routes/_private/_app.tsx` + `src/routes/_private/_app/`: planner layout, with `AppSidebar` and header.
+  - `src/routes/_private/admin.tsx` + `src/routes/_private/admin/`: admin area, with a role guard and its own `AdminSidebar`.
+- The guard lives **only** in the `beforeLoad` of the layout route, with `throw redirect(...)`. No session checks in `useEffect` or inside pages.
+- Child routes of `_private` read the session with `Route.useRouteContext()`, without a new request.
 
 ```typescript
 // src/routes/_private.tsx
@@ -193,20 +193,20 @@ export const Route = createFileRoute('/_public')({
 })
 ```
 
-## 7. Client HTTP (`api-client.ts`)
+## 7. HTTP client (`api-client.ts`)
 
-- Chamadas às rotas de negócio da API passam por `src/lib/api-client.ts`; rotas de auth passam pelo `authClient`.
-- O client usa `env.VITE_API_URL`, envia `credentials: 'include'`, valida a resposta com o schema Zod do endpoint e converte o erro padrão da API (`{ errorCode, message }`) em exceção com a `message` em PT-BR, exibida via toast.
+- Calls to the API's business routes go through `src/lib/api-client.ts`; auth routes go through `authClient`.
+- The client uses `env.VITE_API_URL`, sends `credentials: 'include'`, validates the response with the endpoint's Zod schema and converts the API's standard error (`{ errorCode, message }`) into an exception with the `message` in PT-BR, shown via toast.
 
-## 8. Data fetching, URL state e estado global
+## 8. Data fetching, URL state and global state
 
-- Consultas assíncronas e mutações usam `@tanstack/react-query`. Não faça `fetch` solto dentro de `useEffect`.
-- Filtros de busca, paginação, ordenações e abas ficam na URL e são lidos e escritos com `nuqs` (`useQueryStates`). O `<NuqsAdapter>` fica no `__root.tsx`.
-- As chaves e os valores dos parâmetros ficam em PT-BR (`?ano=2027&mes=1&periodo=bimestre-2`, `?pagina=2&acao=auth.login`).
-- Os parsers de cada rota ficam num arquivo irmão `<rota>-search-params.ts`. Parsers reaproveitáveis (`parseAsYear`, `parseAsMonth`, `parseAsPage`, `parseAsNonEmptyString`) vivem em `src/lib/search-params.ts`.
-- A rota declara `validateSearch: createSearchValidator(params)` (de `src/lib/search-params.ts`) com os mesmos parsers. Isso tipa o `search` dos `<Link>` e descarta valores inválidos da URL sem quebrar a página; o componente lê os valores com `useQueryStates(params)`.
-- O router usa `parseSearch`/`stringifySearch` que mantêm os valores como string, porque quem converte é o `nuqs`.
-- Estado em memória compartilhado entre componentes (como fila de ações ou estado de UI global) fica em stores focadas de `zustand`.
+- Async queries and mutations use `@tanstack/react-query`. Do not do a loose `fetch` inside `useEffect`.
+- Search filters, pagination, sorting and tabs live in the URL and are read and written with `nuqs` (`useQueryStates`). The `<NuqsAdapter>` lives in `__root.tsx`.
+- Parameter keys and values are in PT-BR (`?ano=2027&mes=1&periodo=bimestre-2`, `?pagina=2&acao=auth.login`).
+- Each route's parsers live in a sibling file `<route>-search-params.ts`. Reusable parsers (`parseAsYear`, `parseAsMonth`, `parseAsPage`, `parseAsNonEmptyString`) live in `src/lib/search-params.ts`.
+- The route declares `validateSearch: createSearchValidator(params)` (from `src/lib/search-params.ts`) with the same parsers. This types the `search` of `<Link>`s and discards invalid URL values without breaking the page; the component reads the values with `useQueryStates(params)`.
+- The router uses `parseSearch`/`stringifySearch` that keep values as strings, because `nuqs` does the conversion.
+- In-memory state shared between components (such as an action queue or global UI state) lives in focused `zustand` stores.
 
 ```typescript
 // src/routes/_private/_app/itens-search-params.ts
@@ -236,41 +236,41 @@ function ItensPage() {
 }
 ```
 
-## 9. Notificações, loading, error boundaries e acessibilidade
+## 9. Notifications, loading, error boundaries and accessibility
 
-- Toasts usam `sonner` (`<Toaster />` no `__root.tsx`). Para mutações, dê preferência a `toast.promise`. Não use `window.alert()` nem `console.error` como feedback ao usuário.
-- Use `pendingComponent` nas rotas do TanStack Router, `<Suspense fallback={<Skeleton />}>` em componentes lazy e skeletons nos estados `isLoading` e `isPending` do TanStack Query. Listagens vazias exibem um componente de empty state com ação.
-- Rotas principais e `__root.tsx` configuram `errorComponent` do TanStack Router com botão `reset`.
-- Quando precisar da câmera, encapsule `getUserMedia` em um hook dedicado (`use-camera.ts`) que pare os tracks no unmount (`track.stop()`).
-- Use apenas `@app/icons` para ícones, com classes Tailwind (`size-4`, `size-5`, `size-8`). Ícone novo entra em `packages/icons/icons.json`, seguido de `pnpm --filter @app/icons generate`.
+- Toasts use `sonner` (`<Toaster />` in `__root.tsx`). For mutations, prefer `toast.promise`. Do not use `window.alert()` or `console.error` as user feedback.
+- Use `pendingComponent` on TanStack Router routes, `<Suspense fallback={<Skeleton />}>` on lazy components and skeletons in TanStack Query's `isLoading` and `isPending` states. Empty lists show an empty state component with an action.
+- Main routes and `__root.tsx` set TanStack Router's `errorComponent` with a `reset` button.
+- When you need the camera, wrap `getUserMedia` in a dedicated hook (`use-camera.ts`) that stops the tracks on unmount (`track.stop()`).
+- Use only `@app/icons` for icons, sized with the `size` prop (`size={24}`). A new icon goes into `icons.json` in the design repository, followed by `python packages/icons/scripts/build.py <path to the generate-icons build.py> <icons design dir>`.
 
-## 10. Organização de componentes e responsabilidade única
+## 10. Component organization and single responsibility
 
-- Um arquivo `.tsx` contém só o componente (JSX, estado e handlers). Funções puras (cálculos, formatação, agrupamento) e subcomponentes reaproveitáveis ficam fora dele.
-- Funções puras usadas por um único componente vão para um arquivo irmão `nome-do-componente.utils.ts` no mesmo diretório.
-- Pedaços de UI reaproveitáveis dentro de uma página (um card de estatística, um item de lista) viram arquivos próprios, nunca funções declaradas dentro do arquivo principal.
-- Quando uma função ou subcomponente (como um tooltip de gráfico) aparece em mais de uma tela, ele vai para um arquivo compartilhado (ex: `src/components/charts/chart-tooltip.tsx`).
-- Teste rápido: se existe uma `function algumaCoisa(...)` em um `.tsx` que não retorna JSX do componente principal, ela pertence a um `.utils.ts` ao lado.
+- A `.tsx` file contains only the component (JSX, state and handlers). Pure functions (calculations, formatting, grouping) and reusable subcomponents stay outside it.
+- Pure functions used by a single component go to a sibling file `component-name.utils.ts` in the same directory.
+- Reusable UI pieces inside a page (a stat card, a list item) become their own files, never functions declared inside the main file.
+- When a function or subcomponent (such as a chart tooltip) appears on more than one screen, it goes to a shared file (e.g. `src/components/charts/chart-tooltip.tsx`).
+- Quick test: if there is a `function something(...)` in a `.tsx` that does not return the main component's JSX, it belongs in a `.utils.ts` next to it.
 
 ```
 src/components/admin/
-  admin-activity-charts.tsx        # só o componente (JSX, estado, hooks)
-  admin-activity-charts.utils.ts   # buildLoginsPerDay, outcomeBadgeVariant, constantes
-  stat-card.tsx                    # subcomponente de apresentação, próprio arquivo
+  admin-activity-charts.tsx        # component only (JSX, state, hooks)
+  admin-activity-charts.utils.ts   # buildLoginsPerDay, outcomeBadgeVariant, constants
+  stat-card.tsx                    # presentation subcomponent, own file
 
 src/components/charts/
-  chart-tooltip.tsx                # tooltip de gráfico compartilhado entre várias telas
+  chart-tooltip.tsx                # chart tooltip shared by several screens
 ```
 
 ```typescript
-// admin-activity-charts.utils.ts — função pura, sem JSX
+// admin-activity-charts.utils.ts : pure function, no JSX
 export function buildLoginsPerDay(createdAtDates: string[]) {
-	// agrupa por dia e retorna os dados prontos para o gráfico
+	// groups by day and returns chart-ready data
 }
 ```
 
 ```typescript
-// admin-activity-charts.tsx — só o componente
+// admin-activity-charts.tsx : component only
 import { ChartTooltip } from '@/components/charts/chart-tooltip'
 import { buildLoginsPerDay } from './admin-activity-charts.utils'
 
@@ -280,19 +280,19 @@ export function AdminActivityCharts() {
 }
 ```
 
-## 11. O que este projeto não faz no frontend
+## 11. What this project does not do in the frontend
 
-- Não usa APIs, diretivas ou convenções do Next.js (`'use client'`, `'use server'`, `next/*`, `middleware.ts`, pasta `app/`, `process.env.NEXT_PUBLIC_*`): o frontend é uma SPA Vite com `import.meta.env.VITE_*` e `@tanstack/react-router`.
-- Não lê `import.meta.env` fora de `src/env.ts`.
-- Não protege rotas fora do `beforeLoad` dos layouts `_public` / `_private`.
-- Não cria um segundo cliente de auth nem chama `/api/auth/*` com `fetch` manual: usa `authClient`.
-- Não controla formulários com vários `useState` manuais: usa React Hook Form + Zod.
-- Não faz data fetching client-side com `useEffect` solto: usa TanStack Query.
-- Não chama `fetch` com URLs hardcoded: usa `api-client.ts`.
-- Não usa `window.alert()` nem `console.error` como feedback ao usuário: usa `sonner`.
-- Não manipula câmera direto nos componentes: usa o hook `use-camera.ts`.
-- Não usa bibliotecas de ícones de terceiros (como `lucide-react`): usa apenas `@app/icons`.
-- Não cria `apps/web/src/components/ui/` nem copia primitivos shadcn para o app: primitivos vivem em `packages/ui` e são importados de `@app/ui`.
-- Não usa Context API para estado global com mutações frequentes: usa `zustand`.
-- Não deixa funções puras (helpers, formatadores, builders de dados de gráfico) dentro do arquivo do componente: elas vão para um `*.utils.ts` ao lado.
-- Não duplica subcomponentes de apresentação genéricos entre arquivos: eles vão para um componente compartilhado.
+- Does not use Next.js APIs, directives or conventions (`'use client'`, `'use server'`, `next/*`, `middleware.ts`, `app/` folder, `process.env.NEXT_PUBLIC_*`): the frontend is a Vite SPA with `import.meta.env.VITE_*` and `@tanstack/react-router`.
+- Does not read `import.meta.env` outside `src/env.ts`.
+- Does not protect routes outside the `beforeLoad` of the `_public` / `_private` layouts.
+- Does not create a second auth client or call `/api/auth/*` with a manual `fetch`: uses `authClient`.
+- Does not control forms with several manual `useState` calls: uses React Hook Form + Zod.
+- Does not do client-side data fetching with a loose `useEffect`: uses TanStack Query.
+- Does not call `fetch` with hardcoded URLs: uses `api-client.ts`.
+- Does not use `window.alert()` or `console.error` as user feedback: uses `sonner`.
+- Does not handle the camera directly in components: uses the `use-camera.ts` hook.
+- Does not use third-party icon libraries (such as `lucide-react`): uses only `@app/icons`.
+- Does not create `apps/web/src/components/ui/` or copy shadcn primitives into the app: primitives live in `packages/ui` and are imported from `@app/ui`.
+- Does not use the Context API for global state with frequent mutations: uses `zustand`.
+- Does not leave pure functions (helpers, formatters, chart data builders) inside the component file: they go to a `*.utils.ts` next to it.
+- Does not duplicate generic presentation subcomponents across files: they go to a shared component.
