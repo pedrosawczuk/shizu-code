@@ -1,0 +1,9 @@
+{
+	"extends": ["expo/tsconfig.base", "@app/typescript-config/base.json"],
+	"compilerOptions": {
+		"paths": {
+			"@/*": ["./src/*"]
+		}
+	},
+	"include": ["index.ts", "src"]
+}

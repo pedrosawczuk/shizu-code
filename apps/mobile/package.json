@@ -1,0 +1,31 @@
+{
+	"name": "@app/mobile",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"main": "index.ts",
+	"scripts": {
+		"dev": "expo start",
+		"android": "expo start --android",
+		"ios": "expo start --ios",
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@app/i18n": "workspace:*",
+		"@formatjs/intl-getcanonicallocales": "^3.4.2",
+		"@formatjs/intl-locale": "^5.5.2",
+		"expo": "~58.1.1",
+		"expo-localization": "~58.0.5",
+		"expo-status-bar": "~58.0.5",
+		"i18next": "^27.2.11",
+		"react": "19.3.0",
+		"react-i18next": "^18.0.3",
+		"react-native": "0.88.1"
+	},
+	"devDependencies": {
+		"@app/typescript-config": "workspace:*",
+		"@types/react": "~19.3.0",
+		"typescript": "~6.0.3"
+	}
+}
