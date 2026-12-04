@@ -1,0 +1,19 @@
+{
+	"name": "@app/i18n",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run"
+	},
+	"devDependencies": {
+		"@app/typescript-config": "workspace:*",
+		"typescript": "~6.0.3",
+		"vitest": "^5.1.2"
+	}
+}
