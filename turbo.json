@@ -1,0 +1,20 @@
+{
+	"$schema": "https://turborepo.com/schema.json",
+	"globalDependencies": ["biome.json"],
+	"tasks": {
+		"dev": {
+			"cache": false,
+			"persistent": true,
+			"passThroughEnv": ["NODE_ENV", "PORT", "DATABASE_URL"]
+		},
+		"build": {
+			"dependsOn": ["^build"],
+			"outputs": ["dist/**"]
+		},
+		"lint": {},
+		"typecheck": {
+			"dependsOn": ["^typecheck"]
+		},
+		"test": {}
+	}
+}

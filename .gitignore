@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.turbo/
+.expo/
+android/
+ios/
+expo-env.d.ts
+*.log
+.env
+.env.*
+!.env.example
+.omc/
